@@ -1,0 +1,196 @@
+# 0. Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: neuroflow
+---
+# 1. Backend Deployment & Service (Hardened)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neuroflow-backend
+  namespace: neuroflow
+  labels:
+    app: neuroflow-backend
+  annotations:
+    checkov.io/skip1: CKV_K8S_15=Images are imported locally into k3d; imagePullPolicy Always would break local deploys
+    checkov.io/skip2: CKV_K8S_43=Local images have no registry digest; digest pinning planned with a container registry
+    checkov.io/skip3: CKV_K8S_35=FastAPI reads GEMINI_API_KEY from env; file-mounted secrets planned with external secret management
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neuroflow-backend
+  template:
+    metadata:
+      labels:
+        app: neuroflow-backend
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: backend
+        image: neuroflow-backend:v2
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        env:
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: neuroflow-secrets
+              key: GEMINI_API_KEY
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neuroflow-backend
+  namespace: neuroflow
+spec:
+  selector:
+    app: neuroflow-backend
+  ports:
+  - port: 8000
+    targetPort: 8000
+---
+# 2. Frontend Deployment & Service (Hardened)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neuroflow-frontend
+  namespace: neuroflow
+  labels:
+    app: neuroflow-frontend
+  annotations:
+    checkov.io/skip1: CKV_K8S_15=Images are imported locally into k3d; imagePullPolicy Always would break local deploys
+    checkov.io/skip2: CKV_K8S_43=Local images have no registry digest; digest pinning planned with a container registry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neuroflow-frontend
+  template:
+    metadata:
+      labels:
+        app: neuroflow-frontend
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: frontend
+        image: neuroflow-frontend:v2
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            cpu: 150m
+            memory: 128Mi
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        # nginx-unprivileged keeps its pid file and temp paths under /tmp
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neuroflow-frontend
+  namespace: neuroflow
+spec:
+  selector:
+    app: neuroflow-frontend
+  ports:
+  - port: 80
+    targetPort: 8080
+---
+# 3. Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: neuroflow-ingress
+  namespace: neuroflow
+  annotations:
+    ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  rules:
+  - http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: neuroflow-backend
+            port:
+              number: 8000
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: neuroflow-frontend
+            port:
+              number: 80

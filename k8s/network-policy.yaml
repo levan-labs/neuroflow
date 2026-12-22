@@ -1,0 +1,53 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-network-policy
+  namespace: neuroflow
+spec:
+  # Zero-Trust Policy: Applies strictly to Backend Pods
+  podSelector:
+    matchLabels:
+      app: neuroflow-backend
+  policyTypes:
+  - Ingress
+
+  # Allow port 8000 only from Frontend Pods (nginx /api proxy) and the k3d ingress controller (Traefik)
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: neuroflow-frontend
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+    ports:
+    - protocol: TCP
+      port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-network-policy
+  namespace: neuroflow
+spec:
+  podSelector:
+    matchLabels:
+      app: neuroflow-frontend
+  policyTypes:
+  - Ingress
+
+  # Allow port 8080 only from the k3d ingress controller (Traefik)
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+    ports:
+    - protocol: TCP
+      port: 8080

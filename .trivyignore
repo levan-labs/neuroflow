@@ -1,0 +1,16 @@
+# Risk acceptance for nginx 1.30.6 in nginxinc/nginx-unprivileged:1.30.6-alpine.
+# Fixed upstream in nginx 1.30.7, but no nginx-unprivileged 1.30.7 image is published yet.
+# None of the affected features are enabled in frontend/nginx.conf.
+# Entries expire automatically; re-evaluate and bump the base image before the date.
+
+# Mail proxy module: not configured
+CVE-2026-113425 exp:2027-01-18
+# HTTP/3 (QUIC): not enabled
+CVE-2026-121810 exp:2027-01-18
+# HTTP/2: not enabled (plain HTTP/1.1 on 8080; TLS terminates at the ingress)
+CVE-2026-123007 exp:2027-01-18
+CVE-2026-123633 exp:2027-01-18
+# TLS: nginx does not terminate TLS
+CVE-2026-118899 exp:2027-01-18
+# resolver directive: not configured (upstream resolved at startup)
+CVE-2026-123634 exp:2027-01-18
