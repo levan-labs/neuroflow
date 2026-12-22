@@ -12,13 +12,15 @@ import {
 } from './data/missions'
 import { BrainDump } from './components/BrainDump'
 import { MagicBreakdown } from './components/MagicBreakdown'
+import { LearnPath } from './components/LearnPath'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { useDailyProgress } from './hooks/useDailyProgress'
 import { translations } from './i18n/translations'
-import type { Language, Mission } from './types'
+import type { AppMode, Language, Mission } from './types'
 
 function App() {
   const [lang, setLang] = useLocalStorage<Language>('neuroflow_lang', 'ka')
+  const [mode, setMode] = useLocalStorage<AppMode>('neuroflow_mode', 'focus')
   const [missions, setMissions] = useLocalStorage<Mission[]>(
     'neuroflow_missions',
     createInitialMissions(lang)
@@ -88,6 +90,24 @@ function App() {
         </div>
 
         <div className="header-actions">
+          <div className="mode-switch" role="group" aria-label={t.learn.modeSwitchLabel}>
+            <button
+              type="button"
+              className={`mode-switch-btn ${mode === 'focus' ? 'active' : ''}`}
+              onClick={() => setMode('focus')}
+              aria-pressed={mode === 'focus'}
+            >
+              {t.learn.modeFocus}
+            </button>
+            <button
+              type="button"
+              className={`mode-switch-btn ${mode === 'learn' ? 'active' : ''}`}
+              onClick={() => setMode('learn')}
+              aria-pressed={mode === 'learn'}
+            >
+              {t.learn.modeLearn}
+            </button>
+          </div>
           <button
             type="button"
             className="lang-toggle-btn"
@@ -121,23 +141,31 @@ function App() {
       {/* Reading order: what to do (input + map) first, then the timer, then the details */}
       <main className="dashboard-grid">
         <section className="dashboard-column missions-column">
-          <MagicBreakdown lang={lang} />
-          <MicroMissions
-            lang={lang}
-            missions={missions}
-            activeMissionId={activeMissionId}
-            setMissions={setMissions}
-            setActiveMissionId={setActiveMissionId}
-            onTaskCompletionChange={recordStepCompletion}
-          />
+          {mode === 'focus' ? (
+            <>
+              <MagicBreakdown lang={lang} />
+              <MicroMissions
+                lang={lang}
+                missions={missions}
+                activeMissionId={activeMissionId}
+                setMissions={setMissions}
+                setActiveMissionId={setActiveMissionId}
+                onTaskCompletionChange={recordStepCompletion}
+              />
+            </>
+          ) : (
+            <LearnPath lang={lang} onQuestComplete={recordFocusSession} />
+          )}
         </section>
 
         <section className="dashboard-column timer-column">
-          <FocusTimer
-            lang={lang}
-            activeTask={activeTask}
-            onSessionFinish={recordFocusSession}
-          />
+          {mode === 'focus' && (
+            <FocusTimer
+              lang={lang}
+              activeTask={activeTask}
+              onSessionFinish={recordFocusSession}
+            />
+          )}
           <DailyProgress
             lang={lang}
             focusMinutes={todayProgress.focusMinutes}

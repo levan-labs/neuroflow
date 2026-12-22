@@ -26,6 +26,7 @@ See [docs/how-it-works.md](docs/how-it-works.md) for the full picture: request f
 
 ### 🌟 Product Features
 - **🗺️ Step Map:** three fixed blocks — ✓ Done → 📍 Now → ○ Next. Only one step is highlighted at a time.
+- **📚 Learning Mode:** pick a topic (Docker), set an aim and a daily pace, then work through 24 curated quests with XP and levels.
 - **🪄 AI Task Breakdown:** decomposes a task into 4 concrete micro-steps, with a local heuristic fallback when the API is unavailable.
 - **✂️ "Too hard, split it":** replaces the current step with 4 smaller ones, so a stuck step never blocks the whole task.
 - **⏱️ Focus Timer:** 5 / 15 / 25 minute presets with keyboard control (`Space`), a floating timer window, and the current step shown on the timer.
@@ -33,7 +34,7 @@ See [docs/how-it-works.md](docs/how-it-works.md) for the full picture: request f
 - **🎯 Micro-Missions & Daily Progress:** checklist with audio feedback, focused minutes and streak tracking (stored in `localStorage`).
 - **🌐 Bilingual UI:** Georgian (KA) first, English (EN) supported.
 
-> **Credit where it is due:** the task-breakdown idea is inspired by [Goblin.tools](https://goblin.tools) Magic ToDo. NeuroFlow differs in what happens *after* the list is made: one highlighted step, a timer bound to that step, and a visual map that never moves.
+> **Credit where it is due:** the task-breakdown idea is inspired by [Goblin.tools](https://goblin.tools) Magic ToDo. NeuroFlow differs in what happens *after* the list is made: one highlighted step, a timer bound to that step, and a visual map that never moves. Learning mode goes further: the same engine carries you through a topic over weeks, with XP.
 
 ---
 

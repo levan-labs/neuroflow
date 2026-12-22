@@ -38,7 +38,64 @@ Three buttons sit under the map:
 
 ---
 
-## 3. One request, from click to AI
+## 2b. Two modes, one engine
+
+The same three blocks drive two different jobs. Only the content changes.
+
+```
+                        🎯 Focus                        📚 Learn
+What "Now" holds        one micro-step of a task         one quest of a topic
+Where steps come from   AI breakdown, then the user      a curated list in data/
+Time scale              one session                      weeks
+Reward                  a checked box                    XP, then a level
+What is stored          neuroflow_missions               neuroflow_learning
+```
+
+```
+                        ┌─────────────┐
+   task / quest list ──>│  StepMap    │──> ✓ Done → 📍 Now → ○ Next
+                        └─────────────┘
+                               │
+                        ┌─────────────┐
+                        │  Timer      │  Focus: separate card, any task
+                        └─────────────┘  Learn: Start button on the Now quest
+```
+
+The learning track is data, not code:
+
+```ts
+// frontend/src/data/dockerQuests.ts
+export const dockerTrack: LearningTrack = {
+  id: 'docker',
+  name: 'Docker',
+  aim: { ka: '...', en: '...' },
+  quests: [{ id: 'docker-01', title: { ka: '...', en: '...' }, minutes: 5, xp: 10 }, ...],
+}
+```
+
+The engine never learns what Docker is. A second topic (Kubernetes, Python, anything) is only a new object in that array.
+
+### The learning loop
+
+```
+[▶ Start 5 min] → timer runs for THIS quest → 00:00 → "Done?" → ✓ → +10 XP → next quest becomes Now
+                                                              ↓
+                                                        ✗ → stay on the same quest
+```
+
+Three rules that keep it honest:
+
+| Rule | Why |
+| :--- | :--- |
+| Level is derived (`floor(xp / 100) + 1`), never stored | XP and level can never disagree |
+| Completing the same quest twice adds no XP | Guards against double clicks and reloads |
+| A split sub-step is ticked individually | Splitting a quest must not skip the work |
+
+### Where the content comes from
+
+Every quest is written by hand and checked against the Docker documentation. Nothing is generated at runtime, because a learning tool that teaches a wrong command loses trust faster than it gains users. AI is used only for "Too hard, split it", where the user already sees the result and can judge it.
+
+---
 
 ```
 Browser                nginx (frontend)        FastAPI (backend)        Google Gemini
